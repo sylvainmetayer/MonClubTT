@@ -63,10 +63,10 @@ final class BurnageChecker
     {
         $normalized = Division::normalize($level);
 
-        if (in_array($normalized, ['pn', 'pre nationale', 'pre national'], true)) {
+        if (in_array($normalized, ['pn', 'prenationale', 'prenational'], true)) {
             return 1200;
         }
-        if (in_array($normalized, ['r1', 'regionale 1', 'regional 1'], true)) {
+        if (in_array($normalized, ['r1', 'regionale1', 'regional1'], true)) {
             return 1000;
         }
 
