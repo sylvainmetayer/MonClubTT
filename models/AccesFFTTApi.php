@@ -281,10 +281,11 @@ if (!class_exists('MonClubTT_AccesFFTTApi')) {
             $lifeTime = 7 * DAY_IN_SECONDS;
 
             return $this->getCachedDataPublic($key, $lifeTime, function () use ($rencId, $isRetour) {
+                // Feuille vide : pas encore publiée, à ne pas garder une semaine en cache.
                 return $this->getData('https://www.fftt.com/mobile/pxml/xml_chp_renc.php', array(
                     'renc_id'   => $rencId,
                     'is_retour' => $isRetour,
-                ));
+                )) ?: false;
             });
         }
 
@@ -506,7 +507,8 @@ if (!class_exists('MonClubTT_AccesFFTTApi')) {
 
             $xml = simplexml_load_string($data, 'SimpleXMLElement', LIBXML_NOCDATA);
 
-            if (!$xml) {
+            // Comparaison stricte : une réponse valide mais vide (« <liste/> ») vaut false en booléen.
+            if ($xml === false) {
                 if (!$silentErrors) {
                     $msg = "Erreur parsing XML - Data: " . substr($data, 0, 200);
                     $this->addApiLog($msg, 'error');
