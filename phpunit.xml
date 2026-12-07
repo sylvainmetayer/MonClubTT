@@ -25,6 +25,7 @@
             <file>models/PublicationMeta.php</file>
             <file>models/ClientMeta.php</file>
             <file>Utils.php</file>
+            <directory>modules/gestion-equipes/includes/Domain</directory>
         </include>
     </source>
 
