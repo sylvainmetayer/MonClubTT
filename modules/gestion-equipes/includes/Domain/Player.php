@@ -34,7 +34,7 @@ final class Player
     public function initials(): string
     {
         $parts = array_filter(explode(' ', $this->fullName()));
-        return strtoupper(implode('', array_map(fn($p) => $p[0], $parts)));
+        return mb_strtoupper(implode('', array_map(fn($p) => mb_substr($p, 0, 1), $parts)));
     }
 
     public static function fromRow(array $row): self
