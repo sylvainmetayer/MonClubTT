@@ -26,6 +26,8 @@
             <file>models/ClientMeta.php</file>
             <file>Utils.php</file>
             <directory>modules/gestion-equipes/includes/Domain</directory>
+            <file>modules/gestion-equipes/includes/Sync/AppearanceImporter.php</file>
+            <file>models/AccesFFTTApi.php</file>
         </include>
     </source>
 
