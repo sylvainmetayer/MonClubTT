@@ -39,7 +39,8 @@ use MonClubTT\GestionEquipes\Repository\TeamCompositionRepository;
  *
  * Le "numéro" d'une équipe est déduit du `team_code` (ex. "T1" → 1, "T2" → 2).
  * Si aucun chiffre n'est trouvé, les règles de brûlage sont désactivées pour
- * cette équipe ; les règles de participation restent vérifiées.
+ * cette équipe, et les rencontres qui y sont disputées (rang 0) ne brûlent
+ * personne ; les règles de participation restent vérifiées.
  */
 final class BurnageChecker
 {
@@ -361,6 +362,9 @@ final class BurnageChecker
 
         $bestRankByPlayer = [];
         foreach ($previousRoundAppearances as $appearance) {
+            if ($appearance->teamRank < 1) {
+                continue;
+            }
             $pid = $appearance->playerId;
             if (! isset($bestRankByPlayer[$pid]) || $appearance->teamRank < $bestRankByPlayer[$pid]) {
                 $bestRankByPlayer[$pid] = $appearance->teamRank;
