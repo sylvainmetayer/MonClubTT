@@ -7,6 +7,7 @@ namespace MonClubTT\Tests\Unit\GestionEquipes;
 use MonClubTT\GestionEquipes\Domain\Availability;
 use MonClubTT\GestionEquipes\Domain\BurnageStatus;
 use MonClubTT\GestionEquipes\Domain\Division;
+use MonClubTT\GestionEquipes\Domain\JourneeDates;
 use MonClubTT\GestionEquipes\Domain\MagicLink;
 use MonClubTT\GestionEquipes\Domain\MatchAppearance;
 use MonClubTT\GestionEquipes\Domain\PhaseSquad;
@@ -83,6 +84,42 @@ final class DomainModelsTest extends TestCase
         $this->assertSame($dispo, Availability::fromRow($dispo)->toArray());
         $this->assertSame($effectif, PhaseSquad::fromRow($effectif)->toArray());
         $this->assertContains($dispo['status'], Availability::VALID_STATUSES);
+    }
+
+    public function test_should_combine_both_days_of_a_two_day_round(): void
+    {
+        $dispo = static fn (string $jour1, string $jour2): Availability => new Availability(1, 7, '2026-2027', 1, 2, $jour1, '', $jour2);
+        [$oui, $non, $peutEtre, $sansReponse] = [Availability::STATUS_AVAILABLE, Availability::STATUS_UNAVAILABLE,
+            Availability::STATUS_UNCERTAIN, Availability::STATUS_UNKNOWN];
+
+        $this->assertSame($oui, $dispo($non, $oui)->combined(true));
+        $this->assertSame($sansReponse, $dispo($non, $sansReponse)->combined(true));
+        $this->assertSame($non, $dispo($non, $non)->combined(true));
+        $this->assertSame($peutEtre, $dispo($non, $peutEtre)->combined(true));
+        // Journée sur un seul jour : le 2e jour n'est pas lu.
+        $this->assertSame($non, $dispo($non, $oui)->combined(false));
+    }
+
+    public function test_should_read_round_dates_and_detect_two_day_rounds(): void
+    {
+        $GLOBALS['monclubtt_test_options'] = [
+            JourneeDates::optionDebut(1) => ['2026-09-19', ' 2026-10-03 ', '2026-10-17'],
+            JourneeDates::optionFin(1) => ['2026-09-20', '', '2026-10-17'],
+        ];
+
+        try {
+            $this->assertSame(['2026-09-19', '2026-10-03', '2026-10-17', '', '', '', ''], JourneeDates::debuts(1));
+            $this->assertTrue(JourneeDates::aDeuxJours(1, 1));
+            $this->assertFalse(JourneeDates::aDeuxJours(1, 2));
+            // 2e jour égal au premier, ou journée sans date : un seul jour.
+            $this->assertFalse(JourneeDates::aDeuxJours(1, 3));
+            $this->assertFalse(JourneeDates::aDeuxJours(1, 7));
+            $this->assertFalse(JourneeDates::aDeuxJours(2, 1));
+            $this->assertSame('2026-09-20', JourneeDates::dernierJour('2026-09-19', '2026-09-20'));
+            $this->assertSame('2026-09-19', JourneeDates::dernierJour('2026-09-19', '2026-09-18'));
+        } finally {
+            unset($GLOBALS['monclubtt_test_options']);
+        }
     }
 
     public function test_should_read_magic_link_row_and_expose_burnage_status(): void

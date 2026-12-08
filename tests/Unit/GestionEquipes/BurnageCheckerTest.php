@@ -97,7 +97,7 @@ final class BurnageCheckerTest extends TestCase
         $GLOBALS['monclubtt_test_options']['monclubtt_ge_teams'] = $equipes;
     }
 
-    private function statut(int $joueur, int $journee, string $equipe, int $phase = 1): array
+    private function checker(): BurnageChecker
     {
         $historique = new class ($this->rencontres) implements AppearanceHistory {
             public function __construct(private array $rencontres)
@@ -143,8 +143,12 @@ final class BurnageCheckerTest extends TestCase
             )
         );
 
-        $statut = (new BurnageChecker($historique, $compositions, $joueurs, $forfaits))
-            ->statusFor(self::SAISON, $phase, $journee, $equipe, $joueur);
+        return new BurnageChecker($historique, $compositions, $joueurs, $forfaits);
+    }
+
+    private function statut(int $joueur, int $journee, string $equipe, int $phase = 1): array
+    {
+        $statut = $this->checker()->statusFor(self::SAISON, $phase, $journee, $equipe, $joueur);
 
         return [$statut->burned, $statut->reason];
     }
@@ -203,6 +207,16 @@ final class BurnageCheckerTest extends TestCase
 
         $this->assertSame([false, null], $this->statut(7, 3, 'T3'));
         $this->assertSame([true, 'rule2'], $this->statut(7, 3, 'T4'));
+    }
+
+    public function test_should_not_burn_retroactively_for_matches_played_later(): void
+    {
+        $this->aJoue(7, 3, 'T1');
+        $this->aJoue(7, 4, 'T1');
+
+        $this->assertSame([false, null], $this->statut(7, 3, 'T2'));
+        $this->assertSame([false, null], $this->statut(7, 4, 'T2'));
+        $this->assertSame([true, 'rule2'], $this->statut(7, 5, 'T2'));
     }
 
     public function test_should_ignore_matches_of_another_phase(): void
@@ -313,6 +327,34 @@ final class BurnageCheckerTest extends TestCase
         $this->aJoue(7, 2, 'T3');
 
         $this->assertSame([false, null], $this->statut(7, 3, 'T2'));
+    }
+
+    // --- Plafond du joueur (onglet Dispos) --------------------------------
+
+    public function test_should_report_no_ceiling_without_two_matches_or_forfeit(): void
+    {
+        $this->aJoue(7, 1, 'T1');
+
+        $this->assertNull($this->checker()->maxTeamRankFor(self::SAISON, 1, 3, 7));
+    }
+
+    public function test_should_report_rule_two_ceiling_of_player(): void
+    {
+        $this->aJoue(7, 1, 'T1');
+        $this->aJoue(7, 2, 'T3');
+
+        $this->assertSame(['rank' => 3, 'reason' => 'rule2'], $this->checker()->maxTeamRankFor(self::SAISON, 1, 3, 7));
+        $this->assertNull($this->checker()->maxTeamRankFor(self::SAISON, 1, 2, 7));
+    }
+
+    public function test_should_report_forfeit_ceiling_when_lower_than_rule_two(): void
+    {
+        $this->aJoue(7, 1, 'T3');
+        $this->aJoue(7, 2, 'T1');
+        $this->forfaits[] = [1, 3, 'T1'];
+
+        $this->assertSame(['rank' => 1, 'reason' => 'forfeit'], $this->checker()->maxTeamRankFor(self::SAISON, 1, 3, 7));
+        $this->assertSame(['rank' => 3, 'reason' => 'rule2'], $this->checker()->maxTeamRankFor(self::SAISON, 1, 4, 7));
     }
 
     // --- Points minimum ---------------------------------------------------
