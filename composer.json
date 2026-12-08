@@ -22,9 +22,9 @@
     "test": "phpunit --colors=always",
     "test:coverage": "phpunit --coverage-html coverage --coverage-text",
     "test:watch": "phpunit --watch",
-    "analyse": "phpstan analyse tests --level=9",
-    "cs:check": "phpcs --standard=PSR12 tests",
-    "cs:fix": "phpcbf --standard=PSR12 tests",
+    "analyse": "phpstan analyse --memory-limit=1G",
+    "cs:check": "phpcs",
+    "cs:fix": "phpcbf",
     "quality": [
       "@test",
       "@analyse",

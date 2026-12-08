@@ -1,0 +1,216 @@
+parameters:
+	ignoreErrors:
+		-
+			message: "#^Method MonClubTT\\\\Tests\\\\Integration\\\\ClientMetaTest\\:\\:simuler\\(\\) has parameter \\$reponses with no value type specified in iterable type array\\.$#"
+			count: 1
+			path: tests/Integration/ClientMetaTest.php
+
+		-
+			message: "#^Parameter \\#3 \\$subject of function preg_replace expects array\\|string, string\\|false given\\.$#"
+			count: 1
+			path: tests/Integration/ClientMetaTest.php
+
+		-
+			message: "#^Property MonClubTT\\\\Tests\\\\Integration\\\\ClientMetaTest\\:\\:\\$appels type has no value type specified in iterable type array\\.$#"
+			count: 1
+			path: tests/Integration/ClientMetaTest.php
+
+		-
+			message: "#^Cannot access offset 'mime' on array\\{0\\: int\\<0, max\\>, 1\\: int\\<0, max\\>, 2\\: int, 3\\: string, mime\\: string, channels\\?\\: int, bits\\?\\: int\\}\\|false\\.$#"
+			count: 1
+			path: tests/Unit/AppliIconeTest.php
+
+		-
+			message: "#^Cannot access offset 0 on array\\{0\\: int\\<0, max\\>, 1\\: int\\<0, max\\>, 2\\: int, 3\\: string, mime\\: string, channels\\?\\: int, bits\\?\\: int\\}\\|false\\.$#"
+			count: 1
+			path: tests/Unit/AppliIconeTest.php
+
+		-
+			message: "#^Cannot access offset 1 on array\\{0\\: int\\<0, max\\>, 1\\: int\\<0, max\\>, 2\\: int, 3\\: string, mime\\: string, channels\\?\\: int, bits\\?\\: int\\}\\|false\\.$#"
+			count: 1
+			path: tests/Unit/AppliIconeTest.php
+
+		-
+			message: "#^Parameter \\#1 \\$image of function imagecolorat expects GdImage, GdImage\\|false given\\.$#"
+			count: 4
+			path: tests/Unit/AppliIconeTest.php
+
+		-
+			message: "#^Offset 'id' does not exist on array\\|null\\.$#"
+			count: 2
+			path: tests/Unit/ArticleSocialTest.php
+
+		-
+			message: "#^Method MonClubTT\\\\Tests\\\\Unit\\\\CalendrierTest\\:\\:evt\\(\\) has parameter \\$autres with no value type specified in iterable type array\\.$#"
+			count: 1
+			path: tests/Unit/CalendrierTest.php
+
+		-
+			message: "#^Method MonClubTT\\\\Tests\\\\Unit\\\\CalendrierTest\\:\\:evt\\(\\) return type has no value type specified in iterable type array\\.$#"
+			count: 1
+			path: tests/Unit/CalendrierTest.php
+
+		-
+			message: "#^Offset 'debut' does not exist on array\\|null\\.$#"
+			count: 3
+			path: tests/Unit/CalendrierTest.php
+
+		-
+			message: "#^Short ternary operator is not allowed\\. Use null coalesce operator if applicable or consider using long ternary\\.$#"
+			count: 1
+			path: tests/Unit/CalendrierTest.php
+
+		-
+			message: "#^Method MonClubTT\\\\Tests\\\\Unit\\\\ComiteTest\\:\\:commission\\(\\) return type has no value type specified in iterable type array\\.$#"
+			count: 1
+			path: tests/Unit/ComiteTest.php
+
+		-
+			message: "#^Method MonClubTT\\\\Tests\\\\Unit\\\\ComiteTest\\:\\:membre\\(\\) has parameter \\$commissions with no value type specified in iterable type array\\.$#"
+			count: 1
+			path: tests/Unit/ComiteTest.php
+
+		-
+			message: "#^Method MonClubTT\\\\Tests\\\\Unit\\\\ComiteTest\\:\\:membre\\(\\) return type has no value type specified in iterable type array\\.$#"
+			count: 1
+			path: tests/Unit/ComiteTest.php
+
+		-
+			message: "#^Method MonClubTT\\\\Tests\\\\Unit\\\\FeuilleMatchTest\\:\\:parametresInvalides\\(\\) return type has no value type specified in iterable type array\\.$#"
+			count: 1
+			path: tests/Unit/FeuilleMatchTest.php
+
+		-
+			message: "#^Method MonClubTT\\\\Tests\\\\Unit\\\\FeuilleMatchTest\\:\\:rencontres\\(\\) return type has no value type specified in iterable type array\\.$#"
+			count: 1
+			path: tests/Unit/FeuilleMatchTest.php
+
+		-
+			message: "#^Method MonClubTT\\\\Tests\\\\Unit\\\\FeuilleMatchTest\\:\\:test_should_reject_invalid_parameters\\(\\) has parameter \\$iddiv with no type specified\\.$#"
+			count: 1
+			path: tests/Unit/FeuilleMatchTest.php
+
+		-
+			message: "#^Method MonClubTT\\\\Tests\\\\Unit\\\\FeuilleMatchTest\\:\\:test_should_reject_invalid_parameters\\(\\) has parameter \\$idpoule with no type specified\\.$#"
+			count: 1
+			path: tests/Unit/FeuilleMatchTest.php
+
+		-
+			message: "#^Method MonClubTT\\\\Tests\\\\Unit\\\\FeuilleMatchTest\\:\\:test_should_reject_invalid_parameters\\(\\) has parameter \\$isRetour with no type specified\\.$#"
+			count: 1
+			path: tests/Unit/FeuilleMatchTest.php
+
+		-
+			message: "#^Method MonClubTT\\\\Tests\\\\Unit\\\\FeuilleMatchTest\\:\\:test_should_reject_invalid_parameters\\(\\) has parameter \\$rencId with no type specified\\.$#"
+			count: 1
+			path: tests/Unit/FeuilleMatchTest.php
+
+		-
+			message: "#^Method MonClubTT\\\\Tests\\\\Unit\\\\PongConcoursTest\\:\\:adv\\(\\) return type has no value type specified in iterable type array\\.$#"
+			count: 1
+			path: tests/Unit/PongConcoursTest.php
+
+		-
+			message: "#^Method MonClubTT\\\\Tests\\\\Unit\\\\PongConcoursTest\\:\\:jouer\\(\\) has parameter \\$adv with no value type specified in iterable type array\\.$#"
+			count: 1
+			path: tests/Unit/PongConcoursTest.php
+
+		-
+			message: "#^Method MonClubTT\\\\Tests\\\\Unit\\\\PongConcoursTest\\:\\:jouer\\(\\) has parameter \\$etat with no value type specified in iterable type array\\.$#"
+			count: 1
+			path: tests/Unit/PongConcoursTest.php
+
+		-
+			message: "#^Method MonClubTT\\\\Tests\\\\Unit\\\\PongConcoursTest\\:\\:jouer\\(\\) has parameter \\$joueur with no value type specified in iterable type array\\.$#"
+			count: 1
+			path: tests/Unit/PongConcoursTest.php
+
+		-
+			message: "#^Method MonClubTT\\\\Tests\\\\Unit\\\\PongConcoursTest\\:\\:jouer\\(\\) return type has no value type specified in iterable type array\\.$#"
+			count: 1
+			path: tests/Unit/PongConcoursTest.php
+
+		-
+			message: "#^Method MonClubTT\\\\Tests\\\\Unit\\\\PongConcoursTest\\:\\:joueur\\(\\) return type has no value type specified in iterable type array\\.$#"
+			count: 1
+			path: tests/Unit/PongConcoursTest.php
+
+		-
+			message: "#^Offset 'periode' does not exist on array\\|null\\.$#"
+			count: 1
+			path: tests/Unit/PongConcoursTest.php
+
+		-
+			message: "#^Offset 'variation' does not exist on array\\|null\\.$#"
+			count: 1
+			path: tests/Unit/PongConcoursTest.php
+
+		-
+			message: "#^Method MonClubTT\\\\Tests\\\\Unit\\\\PongDefisTest\\:\\:entree\\(\\) return type has no value type specified in iterable type array\\.$#"
+			count: 1
+			path: tests/Unit/PongDefisTest.php
+
+		-
+			message: "#^Cannot access offset 'mime' on array\\{0\\: int\\<0, max\\>, 1\\: int\\<0, max\\>, 2\\: int, 3\\: string, mime\\: string, channels\\?\\: int, bits\\?\\: int\\}\\|false\\.$#"
+			count: 1
+			path: tests/Unit/PongImageTest.php
+
+		-
+			message: "#^Cannot access offset 0 on array\\{0\\: int\\<0, max\\>, 1\\: int\\<0, max\\>, 2\\: int, 3\\: string, mime\\: string, channels\\?\\: int, bits\\?\\: int\\}\\|false\\.$#"
+			count: 2
+			path: tests/Unit/PongImageTest.php
+
+		-
+			message: "#^Cannot access offset 1 on array\\{0\\: int\\<0, max\\>, 1\\: int\\<0, max\\>, 2\\: int, 3\\: string, mime\\: string, channels\\?\\: int, bits\\?\\: int\\}\\|false\\.$#"
+			count: 2
+			path: tests/Unit/PongImageTest.php
+
+		-
+			message: "#^Variable \\$resultat might not be defined\\.$#"
+			count: 1
+			path: tests/Unit/PongScoresTest.php
+
+		-
+			message: "#^Offset 'date' does not exist on array\\|null\\.$#"
+			count: 1
+			path: tests/Unit/PublicationMetaTest.php
+
+		-
+			message: "#^Offset 'lien' does not exist on array\\|null\\.$#"
+			count: 2
+			path: tests/Unit/PublicationMetaTest.php
+
+		-
+			message: "#^Parameter \\#3 \\$images of static method MonClubTT_PublicationMeta\\:\\:valider\\(\\) expects array\\<string\\>, array\\<int, int\\> given\\.$#"
+			count: 1
+			path: tests/Unit/PublicationMetaTest.php
+
+		-
+			message: "#^Cannot call method getExtension\\(\\) on mixed\\.$#"
+			count: 1
+			path: tests/Unit/ShortcodesTest.php
+
+		-
+			message: "#^Cannot call method getPathname\\(\\) on mixed\\.$#"
+			count: 1
+			path: tests/Unit/ShortcodesTest.php
+
+		-
+			message: "#^Parameter \\#2 \\$string of method PHPUnit\\\\Framework\\\\Assert\\:\\:assertMatchesRegularExpression\\(\\) expects string, int\\|string given\\.$#"
+			count: 1
+			path: tests/Unit/ShortcodesTest.php
+
+		-
+			message: "#^Parameter \\#2 \\$subject of function preg_match_all expects string, int\\|string given\\.$#"
+			count: 1
+			path: tests/Unit/ShortcodesTest.php
+
+		-
+			message: "#^Parameter \\#3 \\$message of method PHPUnit\\\\Framework\\\\Assert\\:\\:assertContains\\(\\) expects string, int\\|string given\\.$#"
+			count: 1
+			path: tests/Unit/ShortcodesTest.php
+
+		-
+			message: "#^Cannot access an offset on mixed\\.$#"
+			count: 1
+			path: tests/Unit/TopPerfsTest.php

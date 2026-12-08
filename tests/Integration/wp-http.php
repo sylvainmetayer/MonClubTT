@@ -1,4 +1,5 @@
 <?php
+
 /**
  * API HTTP de WordPress réduite à ce qu'utilise MonClubTT_ClientMeta, pour
  * les tests sans WordPress. Comme dans WP_Http::request(), une réponse

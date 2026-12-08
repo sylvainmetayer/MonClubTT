@@ -25,7 +25,7 @@ final class AppearanceImporterTest extends TestCase
     /** @var list<string> Écritures faites par l'import, dans l'ordre. */
     private array $ecritures = [];
 
-    /** @var array<string, mixed> Feuille renvoyée par identifiant de rencontre. */
+    /** @var array<array<string, mixed>> Feuille renvoyée par identifiant de rencontre. */
     private array $feuilles = [];
 
     private ?Player $homonyme = null;
@@ -41,7 +41,10 @@ final class AppearanceImporterTest extends TestCase
         monclubtt_test_reinitialiser();
     }
 
-    /** @param list<array<string, mixed>> $rencontres */
+    /**
+     * @param list<mixed> $rencontres une entrée illisible de l'API n'est pas forcément un tableau
+     * @return array{imported: int, rounds: list<string>, exempt: list<string>, empty: list<string>, unmatched: list<string>, unmapped: list<string>}
+     */
     private function importer(array $rencontres, string $libelleEquipe = 'US TALENCE 2'): array
     {
         add_filter('monclubtt_get_equipes', static fn (): array => [
@@ -56,7 +59,7 @@ final class AppearanceImporterTest extends TestCase
             $this->joueur(1, 'Émile', 'Le Gall'),
             $this->joueur(2, 'Anna', 'MARTIN'),
             $this->joueur(3, 'Léo', 'Petit'),
-        ], $this->homonyme ? [$this->homonyme] : []));
+        ], $this->homonyme !== null ? [$this->homonyme] : []));
 
         $noter = fn (string $quoi) => function (...$args) use ($quoi): void {
             $args = array_map(
@@ -85,7 +88,12 @@ final class AppearanceImporterTest extends TestCase
         return new Player($id, '', $prenom, $nom, '', '', '', 500, '', false, false, false, '', null);
     }
 
-    /** Rencontre de la poule où l'équipe du club (identifiant 77) reçoit. */
+    /**
+     * Rencontre de la poule où l'équipe du club (identifiant 77) reçoit.
+     *
+     * @param array<string, mixed> $surcharge
+     * @return array<string, mixed>
+     */
     private function rencontre(array $surcharge = []): array
     {
         return $surcharge + [
@@ -99,7 +107,10 @@ final class AppearanceImporterTest extends TestCase
         ];
     }
 
-    /** @param list<array{string, string}> $lignes joueur de l'équipe A, joueur de l'équipe B */
+    /**
+     * @param list<array{string, string}> $lignes joueur de l'équipe A, joueur de l'équipe B
+     * @return array<string, mixed>
+     */
     private function feuille(array $lignes, string $equa = 'US TALENCE 2', string $equb = 'CA BEGLES 1'): array
     {
         return [

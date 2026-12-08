@@ -81,8 +81,9 @@ final class AccesFFTTApiTest extends TestCase
         parse_str((string) parse_url($this->appels[0], PHP_URL_QUERY), $params);
         $this->assertSame('10330011', $params['club']);
         $this->assertSame('AM001', $params['id']);
-        $this->assertMatchesRegularExpression('/^[A-Z]{15}$/', $params['serie']);
+        $this->assertMatchesRegularExpression('/^[A-Z]{15}$/', $api->getSerial());
         $this->assertSame($api->getSerial(), $params['serie']);
+        $this->assertIsString($params['tm']);
         $this->assertMatchesRegularExpression('/^\d{17}$/', $params['tm']);
         $this->assertSame(hash_hmac('sha1', $params['tm'], md5('secret')), $params['tmc']);
     }

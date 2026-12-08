@@ -34,6 +34,7 @@ final class ProjectedAppearanceHistoryTest extends TestCase
     private function historique(array $jouees, array $prevues, int $jusquA = 3): ProjectedAppearanceHistory
     {
         $played = new class ($jouees) implements AppearanceHistory {
+            /** @param MatchAppearance[] $jouees */
             public function __construct(private array $jouees)
             {
             }
@@ -74,7 +75,10 @@ final class ProjectedAppearanceHistoryTest extends TestCase
         return new MatchAppearance(1, self::SAISON, $phase, $journee, $equipe, 1, $joueur, 1, '2026-10-01', null);
     }
 
-    /** @param MatchAppearance[] $rencontres */
+    /**
+     * @param MatchAppearance[] $rencontres
+     * @return list<string>
+     */
     private function resume(array $rencontres): array
     {
         return array_map(static fn (MatchAppearance $r): string => "J{$r->round} {$r->teamCode} #{$r->playerId} rang {$r->teamRank}", $rencontres);

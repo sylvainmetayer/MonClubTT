@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<ruleset name="MonClubTT">
+    <description>PSR-12 sur les tests, avec les conventions de la suite.</description>
+
+    <file>tests</file>
+
+    <!-- Les lignes longues restent signalées, sans faire échouer la commande. -->
+    <config name="ignore_warnings_on_exit" value="1"/>
+
+    <rule ref="PSR12">
+        <!-- Les tests s'appellent test_should_… dans toute la suite. -->
+        <exclude name="PSR1.Methods.CamelCapsMethodName"/>
+    </rule>
+
+    <!-- Doublure de la classe WordPress : même nom, sans espace de noms. -->
+    <rule ref="PSR1.Classes.ClassDeclaration.MissingNamespace">
+        <exclude-pattern>tests/Integration/wp-http.php</exclude-pattern>
+    </rule>
+    <rule ref="Squiz.Classes.ValidClassName.NotCamelCaps">
+        <exclude-pattern>tests/Integration/wp-http.php</exclude-pattern>
+    </rule>
+</ruleset>

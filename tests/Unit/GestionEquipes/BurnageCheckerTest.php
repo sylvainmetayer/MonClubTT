@@ -88,6 +88,7 @@ final class BurnageCheckerTest extends TestCase
         );
     }
 
+    /** @param array<string, string> $niveauParEquipe */
     private function niveaux(array $niveauParEquipe): void
     {
         $equipes = [];
@@ -100,6 +101,7 @@ final class BurnageCheckerTest extends TestCase
     private function checker(): BurnageChecker
     {
         $historique = new class ($this->rencontres) implements AppearanceHistory {
+            /** @param MatchAppearance[] $rencontres */
             public function __construct(private array $rencontres)
             {
             }
@@ -146,6 +148,7 @@ final class BurnageCheckerTest extends TestCase
         return new BurnageChecker($historique, $compositions, $joueurs, $forfaits);
     }
 
+    /** @return array{bool, ?string} brûlé, motif */
     private function statut(int $joueur, int $journee, string $equipe, int $phase = 1): array
     {
         $statut = $this->checker()->statusFor(self::SAISON, $phase, $journee, $equipe, $joueur);

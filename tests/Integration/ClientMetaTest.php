@@ -48,7 +48,8 @@ final class ClientMetaTest extends TestCase
 
     private function client(): MonClubTT_ClientMeta
     {
-        return new MonClubTT_ClientMeta('111', '222', 'TOK', function () {});
+        return new MonClubTT_ClientMeta('111', '222', 'TOK', function () {
+        });
     }
 
     public function test_should_publish_facebook_post_with_photos(): void

@@ -1,26 +1,23 @@
+includes:
+    - vendor/phpstan/phpstan-strict-rules/rules.neon
+    # Erreurs des tests antérieurs à la remise en route de phpstan : à résorber.
+    - phpstan-baseline.neon
+
 parameters:
     level: 9
     paths:
         - tests
-
-    # Configuration stricte
-    checkMissingIterableValueType: true
-    checkGenericClassInNonGenericObjectType: true
-    reportUnmatchedIgnoredErrors: true
-
-    # Règles strictes
-    strictRules:
-        allRules: true
-
-    # Exceptions WordPress
     bootstrapFiles:
-        - wordpress-stubs.php
-
-    # Ignorer les warnings WordPress si nécessaire
+        - tests/bootstrap.php
+    scanFiles:
+        - tests/Integration/wp-donnees.php
+        - tests/Integration/wp-http.php
+    excludePaths:
+        analyse:
+            # Doublures de fonctions WordPress : mêmes signatures, sans types.
+            - tests/bootstrap.php
+            - tests/Integration/wp-donnees.php
+            - tests/Integration/wp-http.php
     ignoreErrors:
-        # Ajouter ici les erreurs WordPress à ignorer
-
-    # Type coverage
-    checkMissingCallableSignature: true
-    checkUninitializedProperties: true
-    checkTooWideReturnTypesInProtectedAndPublicMethods: true
+        # PHPUnit s'appelle par $this->assert…() : convention de toute la suite.
+        - '#^Dynamic call to static method PHPUnit\\Framework\\#'

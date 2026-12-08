@@ -31,11 +31,13 @@ final class PongScoresTest extends TestCase
     public function test_should_rank_by_level_then_margin_then_age(): void
     {
         $tableau = array();
-        foreach (array(
-            array('A', 'normal', 11, 2, 1),
-            array('B', 'mondial', 11, 9, 2),
-            array('C', 'normal', 11, 2, 3),
-        ) as list($joueur, $niveau, $pj, $pa, $date)) {
+        foreach (
+            array(
+                array('A', 'normal', 11, 2, 1),
+                array('B', 'mondial', 11, 9, 2),
+                array('C', 'normal', 11, 2, 3),
+            ) as list($joueur, $niveau, $pj, $pa, $date)
+        ) {
             $resultat = MonClubTT_PongScores::ajouter($tableau, compact('joueur', 'niveau', 'pj', 'pa', 'date') + array('adversaire' => 'X'));
             $tableau  = $resultat['tableau'];
         }

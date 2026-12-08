@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Bootstrap PHPUnit : charge l'autoload Composer puis les classes métier
  * pures du plugin (sans WordPress). ABSPATH est défini pour passer la garde
