@@ -119,10 +119,17 @@ class AvailabilityReminder
         return $sent;
     }
 
-    /** Une seule réponse non « unknown » suffit à considérer le joueur comme actif. */
+    /**
+     * Une seule réponse non « unknown » dans la phase en cours suffit : avoir
+     * répondu pour la phase 1 ne dit rien de la phase 2.
+     */
     private function hasAnswered(AvailabilityRepository $repository, int $playerId, string $season): bool
     {
+        $phase = Assets::detectPhase();
         foreach ($repository->findByPlayer($playerId, $season) as $availability) {
+            if ($availability->phase !== $phase) {
+                continue;
+            }
             if ($availability->status !== Availability::STATUS_UNKNOWN || $availability->statusFin !== Availability::STATUS_UNKNOWN) {
                 return true;
             }
