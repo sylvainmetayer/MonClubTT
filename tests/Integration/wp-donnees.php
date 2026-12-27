@@ -8,6 +8,10 @@
 
 require_once __DIR__ . '/wp-http.php';
 
+if (!defined('MINUTE_IN_SECONDS')) {
+    define('MINUTE_IN_SECONDS', 60);
+}
+
 if (!defined('DAY_IN_SECONDS')) {
     define('DAY_IN_SECONDS', 86400);
 }
@@ -17,6 +21,7 @@ function monclubtt_test_reinitialiser(?int $maintenant = null): void
 {
     $GLOBALS['monclubtt_test_options']    = array();
     $GLOBALS['monclubtt_test_transients'] = array();
+    $GLOBALS['monclubtt_test_durees']     = array();
     $GLOBALS['monclubtt_test_filtres']    = array();
     $GLOBALS['monclubtt_test_maintenant'] = $maintenant;
     $GLOBALS['monclubtt_test_admin']      = false;
@@ -50,6 +55,7 @@ if (!function_exists('set_transient')) {
     function set_transient($key, $value, $expiration = 0)
     {
         $GLOBALS['monclubtt_test_transients'][$key] = $value;
+        $GLOBALS['monclubtt_test_durees'][$key]     = $expiration;
         return true;
     }
 }
@@ -82,6 +88,12 @@ if (!function_exists('apply_filters')) {
     {
         $filtre = $GLOBALS['monclubtt_test_filtres'][$hook] ?? null;
         return $filtre ? $filtre($value, ...$args) : $value;
+    }
+}
+
+if (!function_exists('do_action')) {
+    function do_action($hook, ...$args)
+    {
     }
 }
 

@@ -6,6 +6,7 @@ namespace MonClubTT\Tests\Integration;
 
 use MonClubTT\GestionEquipes\Domain\Player;
 use MonClubTT\GestionEquipes\Domain\TeamComposition;
+use MonClubTT\GestionEquipes\Front\Assets;
 use MonClubTT\GestionEquipes\Repository\MatchAppearanceRepository;
 use MonClubTT\GestionEquipes\Repository\PlayerRepository;
 use MonClubTT\GestionEquipes\Repository\TeamCompositionRepository;
@@ -29,6 +30,11 @@ final class AppearanceImporterTest extends TestCase
     private array $feuilles = [];
 
     private ?Player $homonyme = null;
+
+    /** @var list<TeamComposition> Composition déjà enregistrée pour la journée. */
+    private array $composition = [];
+
+    private bool $validee = false;
 
     protected function setUp(): void
     {
@@ -77,6 +83,8 @@ final class AppearanceImporterTest extends TestCase
         $validations = $this->createStub(ValidatedRoundRepository::class);
         $validations->method('markValidated')->willReturnCallback($noter('markValidated'));
         $compositions = $this->createStub(TeamCompositionRepository::class);
+        $validations->method('isValidated')->willReturnCallback(fn (): bool => $this->validee);
+        $compositions->method('findByTeamAndRound')->willReturnCallback(fn (): array => $this->composition);
         $compositions->method('clearTeam')->willReturnCallback($noter('clearTeam'));
         $compositions->method('setSlot')->willReturnCallback($noter('setSlot'));
 
@@ -186,6 +194,76 @@ final class AppearanceImporterTest extends TestCase
         $this->assertSame(1, $rapport['imported']);
         $this->assertContains("recordForRound('2026-2027', 1, 3, 'E2', 2, 2:2, NULL)", $this->ecritures);
         $this->assertContains("markValidated('2026-2027', 1, 3, 'E2', NULL)", $this->ecritures);
+    }
+
+    private function place(int $slot, ?int $joueur): TeamComposition
+    {
+        return new TeamComposition(0, '2026-2027', 1, 3, 'E2', $slot, $joueur);
+    }
+
+    /** Le coach a ajouté le joueur non reconnu, avec ou sans revalider : l'import suivant le garde. */
+    public function test_should_keep_player_added_by_hand_after_partial_import(): void
+    {
+        $this->feuilles['42'] = $this->feuille([['INCONNU Paul', 'X Un'], ['MARTIN Anna', 'X Deux']]);
+        $this->composition    = [$this->place(1, 3), $this->place(2, 2), $this->place(3, null)];
+        $this->validee        = true;
+
+        $this->importer([$this->rencontre()]);
+
+        $this->assertSame([
+            "deleteForRound('2026-2027', 1, 3, 'E2')",
+            "recordForRound('2026-2027', 1, 3, 'E2', 2, 1:3+2:2, NULL)",
+        ], $this->ecritures, 'composition intacte, rencontre du joueur ajouté comptée');
+    }
+
+    public function test_should_still_write_partial_sheet_when_nobody_was_added_by_hand(): void
+    {
+        $this->feuilles['42'] = $this->feuille([['INCONNU Paul', 'X Un'], ['MARTIN Anna', 'X Deux']]);
+
+        $cas = [
+            'import partiel précédent'        => [true, [$this->place(2, 2)]],
+            'joueur de la feuille absent'     => [true, [$this->place(1, 1), $this->place(2, 3)]],
+            'composition prévue avant le match' => [false, [$this->place(1, 3), $this->place(2, 2)]],
+        ];
+        foreach ($cas as $nom => [$this->validee, $this->composition]) {
+            $this->ecritures = [];
+            $this->importer([$this->rencontre()]);
+            $this->assertContains("clearTeam('2026-2027', 1, 3, 'E2')", $this->ecritures, $nom);
+            $this->assertContains("recordForRound('2026-2027', 1, 3, 'E2', 2, 2:2, NULL)", $this->ecritures, $nom);
+        }
+    }
+
+    public function test_should_let_complete_sheet_replace_manual_entry(): void
+    {
+        $this->feuilles['42'] = $this->feuille([['MARTIN Anna', 'X Un']]);
+        $this->composition    = [$this->place(1, 2), $this->place(2, 3)];
+        $this->validee        = true;
+
+        $this->importer([$this->rencontre()]);
+
+        $this->assertContains("recordForRound('2026-2027', 1, 3, 'E2', 2, 1:2, NULL)", $this->ecritures);
+    }
+
+    // --- Saison -----------------------------------------------------------
+
+    public function test_should_start_season_on_july_first(): void
+    {
+        $this->assertSame('2025-2026', Assets::seasonOf('2026-06-30'));
+        $this->assertSame('2026-2027', Assets::seasonOf('2026-07-01'));
+        $GLOBALS['monclubtt_test_maintenant'] = strtotime('2026-08-15 10:00:00');
+        $this->assertSame('2026-2027', Assets::computeSeason());
+    }
+
+    /** En été, la FFTT publie encore les poules de la saison passée. */
+    public function test_should_not_import_last_season_matches_into_the_new_one(): void
+    {
+        $GLOBALS['monclubtt_test_maintenant'] = strtotime('2026-07-15 10:00:00');
+        $this->feuilles['42'] = $this->feuille([['MARTIN Anna', 'X Un']]);
+
+        $rapport = $this->importer([$this->rencontre(['dateprevue' => '26/04/2026'])]);
+
+        $this->assertSame(0, $rapport['imported']);
+        $this->assertSame([], $this->ecritures);
     }
 
     /** Limite connue : entre deux homonymes, le dernier joueur lu reçoit la rencontre, sans avertissement. */

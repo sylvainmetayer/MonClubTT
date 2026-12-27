@@ -2646,7 +2646,9 @@ class MonClubTT_Plugin
             $syncResults = MonClubTT_SynchroFFTTWP::lancer($debugLog);
 
             wp_send_json_success(array(
-                'message' => 'Synchronisation réussie',
+                'message' => $syncResults['sans_reponse'] > 0
+                    ? MonClubTT_SynchroFFTTWP::messageIncomplet($syncResults['sans_reponse'])
+                    : 'Synchronisation réussie',
                 'timestamp' => current_time('mysql'),
                 'results' => $syncResults,
                 'debug' => $debugLog
