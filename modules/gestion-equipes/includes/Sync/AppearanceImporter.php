@@ -142,6 +142,12 @@ final class AppearanceImporter
         }
         $label = sprintf('%s J%d (phase %d)', $teamCode, $round, $phase);
 
+        // En été, la FFTT publie encore les poules de la saison passée.
+        $date = self::isoDate(self::text($match['dateprevue'] ?? ''));
+        if ($date !== null && Assets::seasonOf($date) !== $season) {
+            return;
+        }
+
         // Exempt : l'adversaire est vide. Le club envoie malgré tout une
         // feuille, qui n'est pas publiée : la saisie reste manuelle.
         if (self::text($match['equa'] ?? '') === '' || self::text($match['equb'] ?? '') === '') {
@@ -173,16 +179,27 @@ final class AppearanceImporter
             return;
         }
 
-        $slots = [];
+        $slots        = [];
+        $hasUnmatched = false;
         foreach ($names as $i => $name) {
             $playerId = $byName[self::nameKey($name)] ?? null;
             if ($playerId === null) {
                 $report['unmatched'][] = $name . ' (' . $label . ')';
+                $hasUnmatched          = true;
                 continue;
             }
             $slots[] = new TeamComposition(0, $season, $phase, $round, $teamCode, $i + 1, $playerId);
         }
         if ($slots === []) {
+            return;
+        }
+
+        // Joueur non reconnu, puis ajouté à la main dans la composition : le
+        // garder, et compter aussi sa rencontre pour le brûlage.
+        $completed = $hasUnmatched ? $this->completedByHand($season, $phase, $round, $teamCode, $slots) : [];
+        if ($completed !== []) {
+            $this->appearances->deleteForRound($season, $phase, $round, $teamCode);
+            $this->appearances->recordForRound($season, $phase, $round, $teamCode, $rank, $completed, null);
             return;
         }
 
@@ -200,6 +217,29 @@ final class AppearanceImporter
 
         $report['imported'] += count($slots);
         $report['rounds'][]  = $label;
+    }
+
+    /**
+     * Composition d'une journée validée qui contient tous les joueurs reconnus
+     * sur la feuille et au moins un autre : quelqu'un l'a complétée. Vide sinon.
+     *
+     * @param list<TeamComposition> $slots
+     * @return list<TeamComposition>
+     */
+    private function completedByHand(string $season, int $phase, int $round, string $teamCode, array $slots): array
+    {
+        if (! $this->validations->isValidated($season, $phase, $round, $teamCode)) {
+            return [];
+        }
+        $filled  = array_values(array_filter(
+            $this->compositions->findByTeamAndRound($season, $phase, $round, $teamCode),
+            static fn (TeamComposition $slot): bool => $slot->playerId !== null
+        ));
+        $ids     = static fn (array $list): array => array_map(static fn (TeamComposition $slot): int => (int) $slot->playerId, $list);
+        $matched = $ids($slots);
+        $present = $ids($filled);
+
+        return array_diff($matched, $present) === [] && array_diff($present, $matched) !== [] ? $filled : [];
     }
 
     /**
@@ -265,10 +305,14 @@ final class AppearanceImporter
     /** Date FFTT « JJ/MM/AAAA » passée ou du jour (heure du site) ; faux si illisible. */
     private static function isPast(string $date): bool
     {
-        if (preg_match('#^(\d{2})/(\d{2})/(\d{4})$#', $date, $m) !== 1) {
-            return false;
-        }
-        return "{$m[3]}-{$m[2]}-{$m[1]}" <= current_time('Y-m-d');
+        $iso = self::isoDate($date);
+        return $iso !== null && $iso <= current_time('Y-m-d');
+    }
+
+    /** « JJ/MM/AAAA » → « AAAA-MM-JJ » ; null si illisible. */
+    private static function isoDate(string $date): ?string
+    {
+        return preg_match('#^(\d{2})/(\d{2})/(\d{4})$#', $date, $m) === 1 ? "{$m[3]}-{$m[2]}-{$m[1]}" : null;
     }
 
     /** Les éléments XML vides deviennent des tableaux vides après conversion. */

@@ -83,7 +83,11 @@ class PlayersController
 
     public function updatePlayer(WP_REST_Request $request): WP_REST_Response
     {
-        $repo  = new PlayerRepository();
+        $repo = new PlayerRepository();
+        if (! $repo->findById((int) $request['id'])) {
+            return new WP_REST_Response(['message' => __('Joueur introuvable.', 'mon-club-tt')], 404);
+        }
+
         $notes = sanitize_textarea_field($request->get_param('notes') ?? '');
         $phone = sanitize_text_field($request->get_param('phone') ?? '');
         $email = sanitize_email($request->get_param('email') ?? '');

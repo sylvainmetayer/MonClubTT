@@ -1535,7 +1535,13 @@ class MonClubTT_Plugin
      */
     public function handle_ajax_pong_scores()
     {
-        wp_send_json_success(array('classement' => $this->classementPong(), 'concours' => $this->donneesConcoursPong()));
+        // Page gardée en cache plus d'un jour : son nonce a expiré, en donner un neuf.
+        nocache_headers();
+        wp_send_json_success(array(
+            'classement' => $this->classementPong(),
+            'concours'   => $this->donneesConcoursPong(),
+            'nonce'      => wp_create_nonce('monclubtt_pong'),
+        ));
     }
 
     /**

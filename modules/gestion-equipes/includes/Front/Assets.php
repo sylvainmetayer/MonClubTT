@@ -157,13 +157,17 @@ class Assets
 
     /**
      * Saison courante calculée depuis la date système.
-     * Septembre = début de saison : 2025-09 → "2025-2026".
+     * La saison FFTT commence le 1er juillet : 2025-07 → "2025-2026".
      */
     public static function computeSeason(): string
     {
-        $year  = (int) current_time('Y');
-        $month = (int) current_time('n');
-        $start = $month >= 9 ? $year : $year - 1;
+        return self::seasonOf((string) current_time('Y-m-d'));
+    }
+
+    /** Saison d'une date AAAA-MM-JJ, sous la même forme. */
+    public static function seasonOf(string $date): string
+    {
+        $start = \MonClubTT_Calendrier::saisonDe($date);
         return $start . '-' . ($start + 1);
     }
 

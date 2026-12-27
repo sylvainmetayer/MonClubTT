@@ -766,6 +766,10 @@ class MonClubTT_CalendrierWP {
         $remplacer  = !empty($_POST['remplacer']);
 
         $analyse = MonClubTT_Calendrier::analyserImport($contenu);
+        if ($remplacer && !MonClubTT_Calendrier::retraitPossible($analyse)) {
+            $remplacer            = false;
+            $analyse['erreurs'][] = 'Aucun événement mis à la corbeille : le fichier n\'a pas été lu en entier.';
+        }
         $bilan   = $this->importer($analyse['lignes'], $saison, $remplacer, $simulation);
 
         $titre = sprintf(

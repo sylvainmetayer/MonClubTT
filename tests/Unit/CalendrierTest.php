@@ -195,6 +195,19 @@ final class CalendrierTest extends TestCase
         $this->assertNotEmpty(C::analyserImport('  ')['erreurs']);
     }
 
+    /** Un fichier lu en partie ne doit pas envoyer des événements à la corbeille. */
+    public function test_should_allow_removal_only_when_whole_file_was_read(): void
+    {
+        $possible = static fn (string $contenu): bool => C::retraitPossible(C::analyserImport($contenu));
+
+        $this->assertTrue($possible("debut;titre\n28/11/2026;Tour 1\n"));
+        $this->assertFalse($possible("debut;titre\n28/11/2026;Tour 1\nillisible;Tour 2\n"));
+        $this->assertFalse($possible("debut;titre;note\n28/11/2026;Tour 1;\"note\n29/11/2026;Tour 2;\n"));
+        $this->assertFalse($possible("debut;titre\n"));
+        $this->assertFalse($possible('[]'));
+        $this->assertFalse($possible(''));
+    }
+
     public function test_ics_has_all_day_and_timed_events(): void
     {
         $ics = C::ics([

@@ -143,7 +143,7 @@ class MatchAppearanceRepository implements AppearanceHistory
     {
         $rounds = [];
         foreach ($this->findByPlayerAndPhase($season, $phase, $playerId) as $appearance) {
-            if ($appearance->teamRank <= $teamRank) {
+            if ($appearance->teamRank >= 1 && $appearance->teamRank <= $teamRank) {
                 $rounds[$appearance->round] = true;
             }
         }
