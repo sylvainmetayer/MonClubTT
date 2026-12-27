@@ -24,12 +24,7 @@ if (!class_exists('MonClubTT_Joueurs')) {
 
         private function loadJoueurs() {
             $club = MonClubTT_ParametresPlugin::getNumClub();
-            $cacheKey = $this->_api->buildCacheKeyPublic('joueurs_club', array('numclu' => $club));
-            $lifeTime = $this->_api->computeHalfDayTtlPublic();
-
-            $joueursData = $this->_api->getCachedDataPublic($cacheKey, $lifeTime, function() use ($club) {
-                return $this->_api->getLicencesByClubComplet($club);
-            });
+            $joueursData = $this->_api->getLicencesDuClubEnCache($club);
 
             if (!is_array($joueursData)) {
                 return;

@@ -211,7 +211,7 @@ final class AccesFFTTApiTest extends TestCase
         );
     }
 
-    public function test_should_serve_teams_from_cache_until_cleared(): void
+    public function test_should_serve_teams_from_cache_until_forced(): void
     {
         $api = $this->api('<liste><equipe><libequipe>A 1</libequipe></equipe></liste>');
 
@@ -223,9 +223,64 @@ final class AccesFFTTApiTest extends TestCase
         $api->getEquipesByClub('10330011', 'F');
         $this->assertCount(2, $this->appels);
 
-        $api->clearEquipesCache('10330011');
+        $api->forcerRelecture(true);
         $api->getEquipesByClub('10330011', 'M');
         $this->assertCount(3, $this->appels);
+    }
+
+    /** Une panne pendant la synchro ne vide plus les pages du site. */
+    public function test_should_keep_previous_data_when_forced_read_fails(): void
+    {
+        $corps = '<liste><equipe><libequipe>A 1</libequipe></equipe><licence><licence>1</licence></licence>'
+            . '<classement><equipe>A 1</equipe></classement><tour><libelle>Tour 1</libelle></tour></liste>';
+        $api = $this->api(function () use (&$corps) {
+            return $corps;
+        });
+        $lire = static fn (): array => [
+            $api->getEquipesByClub('1', 'M'),
+            $api->getLicencesDuClubEnCache('1'),
+            $api->getPouleClassement('4', '5'),
+            $api->getPouleRencontres('4', '5'),
+        ];
+        $avant = $lire();
+        $this->assertNotContains([], $avant);
+
+        $corps = new WP_Error('http_request_failed', 'Délai dépassé');
+        $api->forcerRelecture(true);
+        $this->assertSame($avant, $lire());
+        $this->assertSame(4, $api->getEchecs());
+
+        $api->forcerRelecture(false);
+        $this->assertSame(0, $api->getEchecs());
+        $this->assertSame($avant, $lire());
+        $this->assertCount(8, $this->appels, 'le cache sert de nouveau');
+    }
+
+    public function test_should_replace_previous_data_with_an_empty_but_valid_answer(): void
+    {
+        $corps = '<liste><equipe><libequipe>A 1</libequipe></equipe></liste>';
+        $api = $this->api(function () use (&$corps) {
+            return $corps;
+        });
+        $api->getEquipesByClub('1', 'F');
+
+        $corps = '<liste/>';
+        $api->forcerRelecture(true);
+
+        $this->assertSame([], $api->getEquipesByClub('1', 'F'));
+        $this->assertSame(0, $api->getEchecs());
+    }
+
+    public function test_should_keep_empty_list_only_5_minutes_when_nothing_was_known(): void
+    {
+        $api = $this->api('', 500);
+
+        $this->assertSame([], $api->getEquipesByClub('1', 'M'));
+        $this->assertSame([], $api->getEquipesByClub('1', 'M'));
+
+        $this->assertCount(1, $this->appels, 'pas un appel par page pendant la panne');
+        $this->assertSame([300], array_values(array_intersect($GLOBALS['monclubtt_test_durees'], [300])));
+        $this->assertFalse($api->getCacheUpdatedAt('equipes_club', ['numclu' => '1', 'type' => 'M']));
     }
 
     public function test_should_fall_back_to_men_for_unknown_team_type(): void

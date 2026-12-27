@@ -99,7 +99,6 @@ class MonClubTT_SynchroFFTTWP {
         }
 
         $numClub = MonClubTT_ParametresPlugin::getNumClub();
-        $syncResults = array();
 
         // Vérifier les paramètres de connexion
         if (empty($numClub)) {
@@ -114,24 +113,55 @@ class MonClubTT_SynchroFFTTWP {
         }
         $debugLog[] = "ID Application: configuré";
 
-        // Synchronisation des joueurs
-        $api->clearJoueursCache($numClub);
-        $debugLog[] = "Cache joueurs effacé";
+        $api->forcerRelecture(true);
+        try {
+            $syncResults = self::relire($api, $numClub, $debugLog);
+        } finally {
+            $api->forcerRelecture(false);
+        }
 
+        // Enregistrer l'horodatage de la dernière synchronisation
+        update_option('monclubtt_last_sync', time());
+
+        /** Données FFTT synchronisées : la gestion des équipes met à jour ses joueurs. */
+        do_action('monclubtt_apres_synchro');
+
+        return $syncResults;
+    }
+
+    /**
+     * Relit joueurs, équipes et poules. Les données gardées ne sont remplacées
+     * que par une vraie réponse de la FFTT.
+     *
+     * @param MonClubTT_AccesFFTTApi $api
+     * @param string                 $numClub
+     * @param list<string>           $debugLog
+     * @return array<string, int>
+     * @throws Exception FFTT sans réponse ou aucune donnée reçue.
+     */
+    private static function relire($api, $numClub, &$debugLog) {
+        $syncResults = array();
+
+        // Synchronisation des joueurs
+        $sansReponse = 'La FFTT ne répond pas. Les données déjà enregistrées sont gardées.';
         $joueurs = new MonClubTT_Joueurs();
+        if ($api->getEchecs() > 0) {
+            throw new Exception($sansReponse);
+        }
         $joueursListe = $joueurs->getJoueurs('MF');
         $syncResults['joueurs'] = count($joueursListe);
         $debugLog[] = "Joueurs récupérés: " . $syncResults['joueurs'];
 
         // Synchronisation des équipes
-        $api->clearEquipesCache($numClub);
-        $debugLog[] = "Cache équipes effacé";
-
         $equipesM = $api->getEquipesByClub($numClub, 'M');
         $equipesF = $api->getEquipesByClub($numClub, 'F');
         $syncResults['equipes'] = count($equipesM) + count($equipesF);
         $debugLog[] = "Équipes M récupérées: " . count($equipesM);
         $debugLog[] = "Équipes F récupérées: " . count($equipesF);
+
+        if ($api->getEchecs() === 2) {
+            throw new Exception($sansReponse);
+        }
 
         // Vérifier si aucune donnée n'a été récupérée
         if ($syncResults['joueurs'] === 0 && $syncResults['equipes'] === 0) {
@@ -142,17 +172,14 @@ class MonClubTT_SynchroFFTTWP {
         $allEquipes = array_merge($equipesM, $equipesF);
         foreach ($allEquipes as $equipe) {
             if (isset($equipe['iddiv']) && isset($equipe['idpoule'])) {
-                $api->clearPouleCache($equipe['iddiv'], $equipe['idpoule']);
                 $api->getPouleClassement($equipe['iddiv'], $equipe['idpoule']);
                 $api->getPouleRencontres($equipe['iddiv'], $equipe['idpoule']);
             }
         }
 
-        // Enregistrer l'horodatage de la dernière synchronisation
-        update_option('monclubtt_last_sync', time());
-
-        /** Données FFTT synchronisées : la gestion des équipes met à jour ses joueurs. */
-        do_action('monclubtt_apres_synchro');
+        if ($api->getEchecs() > 0) {
+            $debugLog[] = "Appels sans réponse, anciennes données gardées: " . $api->getEchecs();
+        }
 
         return $syncResults;
     }
