@@ -4,6 +4,20 @@ jQuery(document).ready(function ($) {
     // Tri par défaut : colonne « Pts Off. » (indice 3), décroissant.
     jQuery('.sortableTable').tablesorter({ sortList: [[3, 1]] });
 
+    // Tri au clavier : en-têtes atteignables, Entrée ou Espace, sens annoncé.
+    function annoncerTri($table) {
+        $table.find('thead th').each(function () {
+            var sens = $(this).hasClass('headerSortDown') ? 'ascending' : $(this).hasClass('headerSortUp') ? 'descending' : 'none';
+            $(this).attr('aria-sort', sens);
+        });
+    }
+    $('.sortableTable').on('sortEnd', function () { annoncerTri($(this)); })
+        .find('thead th').attr('tabindex', '0').on('keydown', function (e) {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            e.preventDefault();
+            $(this).trigger('click');
+        });
+
     // Zébrage recalculé sur les seules lignes non filtrées (après tri ou filtre).
     // Pas de :visible : selon la largeur d'écran, le tableau ou les cartes sont masqués.
     function zebrer($lignes) {
@@ -139,13 +153,13 @@ jQuery(document).ready(function ($) {
         if ($detailRow.is(':visible')) {
             // Réduire
             $detailRow.slideUp(200);
-            $icon.text('▶');
+            $icon.text('▶').attr('aria-expanded', 'false');
             return;
         }
 
         // Développer
         $detailRow.slideDown(200);
-        $icon.text('▼');
+        $icon.text('▼').attr('aria-expanded', 'true');
 
         // Déjà chargé ?
         if ($content.hasClass('monclubtt-loaded')) {

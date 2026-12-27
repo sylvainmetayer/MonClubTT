@@ -1016,8 +1016,9 @@
                     return r.data;
                 });
         }
-        // La page peut venir d'un cache : le tableau est relu à l'ouverture.
+        // La page peut venir d'un cache : le tableau et le nonce sont relus à l'ouverture.
         appelAjax('monclubtt_pong_scores').then(function (d) {
+            if (d.nonce) cfg.nonce = d.nonce;
             afficherScores(d.classement);
             if (d.concours) afficherConcours(d.concours);
         }, function () {});
