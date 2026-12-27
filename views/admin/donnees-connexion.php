@@ -141,6 +141,10 @@ wp_add_inline_script('monclubtt-js', 'jQuery(document).ready(function($) {
                         details = "<br><small>Joueurs: " + (response.data.results.joueurs || 0) +
                                  " | Équipes: " + (response.data.results.equipes || 0) + "</small>";
                     }
+                    if (response.data.results && response.data.results.sans_reponse > 0) {
+                        $message.html("<div class=\"notice notice-warning is-dismissible\"><p>" + response.data.message + details + "</p></div>");
+                        return;
+                    }
                     $message.html("<div class=\"notice notice-success is-dismissible\"><p><strong>Succès !</strong> " + response.data.message + details + "</p></div>");
                     setTimeout(function() { location.reload(); }, 1500);
                 } else {
