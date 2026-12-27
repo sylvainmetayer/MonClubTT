@@ -489,9 +489,14 @@
 /* Icône d'expansion */
 .monclubtt-div .monclubtt-expand-icon {
     display: inline-block;
-    margin-right: 5px;
+    margin: 0 5px 0 0;
+    padding: 4px;
+    border: 0;
+    background: none;
     font-size: 9px;
-    color: #999;
+    line-height: 1;
+    color: #666;
+    cursor: pointer;
     transition: transform 0.15s ease;
     user-select: none;
 }

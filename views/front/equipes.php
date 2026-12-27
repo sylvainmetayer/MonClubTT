@@ -100,7 +100,8 @@ require_once(__DIR__ . '/header.php'); ?>
                     <?php endif; ?>>
                     <td class="equipes left">
                         <?php if ($hasDetail): ?>
-                            <span class="monclubtt-expand-icon" aria-hidden="true">▶</span>
+                            <?php // Le clic remonte à la ligne ; le bouton sert au clavier et aux lecteurs d'écran. ?>
+                            <button type="button" class="monclubtt-expand-icon" aria-expanded="false" aria-label="<?php echo esc_attr('Feuille de match ' . $equipeA . ' – ' . $equipeB); ?>">▶</button>
                         <?php endif; ?>
                         <?php echo esc_html($equipeA); ?>
                     </td>
