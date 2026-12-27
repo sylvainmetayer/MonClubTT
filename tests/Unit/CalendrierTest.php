@@ -202,6 +202,7 @@ final class CalendrierTest extends TestCase
 
         $this->assertTrue($possible("debut;titre\n28/11/2026;Tour 1\n"));
         $this->assertFalse($possible("debut;titre\n28/11/2026;Tour 1\nillisible;Tour 2\n"));
+        $this->assertFalse($possible("debut;titre;note\n28/11/2026;Tour 1;\"note\n29/11/2026;Tour 2;\n"));
         $this->assertFalse($possible("debut;titre\n"));
         $this->assertFalse($possible('[]'));
         $this->assertFalse($possible(''));

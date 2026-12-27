@@ -271,6 +271,27 @@ final class AccesFFTTApiTest extends TestCase
         $this->assertSame(0, $api->getEchecs());
     }
 
+    /** Cache expiré pendant la panne : la dernière liste reçue sert encore. */
+    public function test_should_serve_last_known_list_when_cache_expired_and_call_fails(): void
+    {
+        $corps = '<liste><equipe><libequipe>A 1</libequipe></equipe></liste>';
+        $api = $this->api(function () use (&$corps) {
+            return $corps;
+        });
+        $equipes = $api->getEquipesByClub('1', 'M');
+        foreach (array_keys($GLOBALS['monclubtt_test_transients']) as $cle) {
+            if (!str_ends_with((string) $cle, '__derniere')) {
+                delete_transient($cle);
+            }
+        }
+        $corps = '';
+
+        $this->assertNotSame([], $equipes);
+        $this->assertSame($equipes, $api->getEquipesByClub('1', 'M'));
+        $this->assertSame($equipes, $api->getEquipesByClub('1', 'M'));
+        $this->assertCount(2, $this->appels, 'un seul nouvel appel');
+    }
+
     public function test_should_keep_empty_list_only_5_minutes_when_nothing_was_known(): void
     {
         $api = $this->api('', 500);

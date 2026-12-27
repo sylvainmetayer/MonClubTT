@@ -47,6 +47,9 @@ class MonClubTT_SynchroFFTTWP {
                 'ok'      => true,
                 'message' => sprintf('%d joueurs, %d équipes', $resultats['joueurs'], $resultats['equipes']),
             );
+            if ($resultats['sans_reponse'] > 0) {
+                $etat = array('ok' => false, 'message' => self::messageIncomplet($resultats['sans_reponse']));
+            }
         } catch (Throwable $e) {
             $etat = array('ok' => false, 'message' => $e->getMessage());
         }
@@ -129,6 +132,11 @@ class MonClubTT_SynchroFFTTWP {
         return $syncResults;
     }
 
+    /** Une partie des appels n'a pas eu de réponse : le reste est à jour. */
+    public static function messageIncomplet($nombre) {
+        return sprintf('Synchronisation incomplète : %d appel(s) sans réponse de la FFTT, anciennes données gardées', (int) $nombre);
+    }
+
     /**
      * Relit joueurs, équipes et poules. Les données gardées ne sont remplacées
      * que par une vraie réponse de la FFTT.
@@ -178,8 +186,10 @@ class MonClubTT_SynchroFFTTWP {
         }
 
         if ($api->getEchecs() > 0) {
-            $debugLog[] = "Appels sans réponse, anciennes données gardées: " . $api->getEchecs();
+            $debugLog[] = self::messageIncomplet($api->getEchecs());
         }
+
+        $syncResults['sans_reponse'] = $api->getEchecs();
 
         return $syncResults;
     }

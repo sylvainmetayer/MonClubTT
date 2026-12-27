@@ -328,18 +328,28 @@ if (!class_exists('MonClubTT_AccesFFTTApi')) {
         }
 
         /**
-         * Liste en cache. Sans réponse de la FFTT ni ancienne liste, une liste
-         * vide est gardée 5 minutes seulement : assez pour ne pas ralentir
-         * chaque page pendant la panne.
+         * Liste en cache. Sans réponse de la FFTT, la dernière liste reçue
+         * (gardée 30 jours), sinon une liste vide, sert 5 minutes : assez pour
+         * ne pas ralentir chaque page pendant la panne.
          */
         private function getListeEnCache($key, $lifeTime, $callback)
         {
-            $liste = $this->getCachedData($key, $lifeTime, $callback);
-            if ($liste === false) {
-                $liste = array();
-                if (function_exists('set_transient')) {
-                    set_transient($key, $liste, 5 * MINUTE_IN_SECONDS);
+            $avecWp = function_exists('get_transient') && function_exists('set_transient');
+            $liste  = $this->getCachedData($key, $lifeTime, function () use ($key, $callback, $avecWp) {
+                $recue = $callback();
+                if ($recue !== false && $avecWp) {
+                    set_transient($key . '__derniere', $recue, 30 * DAY_IN_SECONDS);
                 }
+                return $recue;
+            });
+            if ($liste !== false) {
+                return $liste;
+            }
+
+            $derniere = $avecWp ? get_transient($key . '__derniere') : false;
+            $liste    = is_array($derniere) ? $derniere : array();
+            if ($avecWp) {
+                set_transient($key, $liste, 5 * MINUTE_IN_SECONDS);
             }
             return $liste;
         }

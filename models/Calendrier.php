@@ -392,6 +392,7 @@ class MonClubTT_Calendrier {
         if ($contenu === '') {
             return array('lignes' => array(), 'erreurs' => array('Le fichier est vide.'));
         }
+        $erreurs = array();
         if ($contenu[0] === '[' || $contenu[0] === '{') {
             $brut = json_decode($contenu, true);
             if (!is_array($brut)) {
@@ -416,10 +417,13 @@ class MonClubTT_Calendrier {
             if (is_string($enregistrements)) {
                 return array('lignes' => array(), 'erreurs' => array($enregistrements));
             }
+            // Un guillemet jamais fermé avale les lignes qui suivent.
+            if (substr_count($contenu, '"') % 2 !== 0) {
+                $erreurs[] = 'Guillemet non fermé : des lignes ont pu être ignorées.';
+            }
         }
 
         $lignes  = array();
-        $erreurs = array();
         $sources = array();
         foreach ($enregistrements as $numero => $brut) {
             $ligne = self::normaliserLigne($brut, $numero, $erreur);

@@ -9,9 +9,9 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
 ### Corrigé
 
-- **Données FFTT** : quand la FFTT ne répond pas pendant une synchronisation, les joueurs, équipes et résultats déjà enregistrés restent affichés, et l'échec est signalé. Avant, les pages se vidaient jusqu'à la relecture suivante.
+- **Données FFTT** : quand la FFTT ne répond pas pendant une synchronisation, les joueurs, équipes et résultats déjà enregistrés restent affichés (jusqu'à 30 jours), et l'échec, même partiel, est signalé. Avant, les pages se vidaient jusqu'à la relecture suivante.
 - **Calendrier › Import** : si le fichier est vide ou lu en partie, plus aucun événement n'est mis à la corbeille, et un message le dit.
-- **Gestion des équipes › Feuilles de match** : un joueur non reconnu sur la feuille, puis ajouté à la main, n'est plus effacé par l'import suivant.
+- **Gestion des équipes › Feuilles de match** : un joueur non reconnu sur la feuille, puis ajouté à la main, n'est plus effacé par l'import suivant, et sa rencontre compte pour le brûlage.
 - **Gestion des équipes** : la saison commence le 1er juillet, comme dans le reste du plugin. Les équipes préparées en juillet et en août ne disparaissent plus le 1er septembre.
 
 ## [2.17.2] — 2026-12-07

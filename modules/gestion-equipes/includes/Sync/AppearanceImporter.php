@@ -179,22 +179,27 @@ final class AppearanceImporter
             return;
         }
 
-        $slots     = [];
-        $unmatched = [];
+        $slots        = [];
+        $hasUnmatched = false;
         foreach ($names as $i => $name) {
             $playerId = $byName[self::nameKey($name)] ?? null;
             if ($playerId === null) {
-                $unmatched[] = $name . ' (' . $label . ')';
+                $report['unmatched'][] = $name . ' (' . $label . ')';
+                $hasUnmatched          = true;
                 continue;
             }
             $slots[] = new TeamComposition(0, $season, $phase, $round, $teamCode, $i + 1, $playerId);
         }
-        // Joueur non reconnu, puis ajouté à la main : ne pas l'effacer.
-        if ($unmatched !== [] && $slots !== [] && $this->isCompletedByHand($season, $phase, $round, $teamCode, $slots)) {
+        if ($slots === []) {
             return;
         }
-        $report['unmatched'] = [...$report['unmatched'], ...$unmatched];
-        if ($slots === []) {
+
+        // Joueur non reconnu, puis ajouté à la main dans la composition : le
+        // garder, et compter aussi sa rencontre pour le brûlage.
+        $completed = $hasUnmatched ? $this->completedByHand($season, $phase, $round, $teamCode, $slots) : [];
+        if ($completed !== []) {
+            $this->appearances->deleteForRound($season, $phase, $round, $teamCode);
+            $this->appearances->recordForRound($season, $phase, $round, $teamCode, $rank, $completed, null);
             return;
         }
 
@@ -215,22 +220,26 @@ final class AppearanceImporter
     }
 
     /**
-     * La journée enregistrée contient-elle déjà tous les joueurs reconnus sur
-     * la feuille, et au moins un autre ?
+     * Composition d'une journée validée qui contient tous les joueurs reconnus
+     * sur la feuille et au moins un autre : quelqu'un l'a complétée. Vide sinon.
      *
      * @param list<TeamComposition> $slots
+     * @return list<TeamComposition>
      */
-    private function isCompletedByHand(string $season, int $phase, int $round, string $teamCode, array $slots): bool
+    private function completedByHand(string $season, int $phase, int $round, string $teamCode, array $slots): array
     {
-        $recorded = [];
-        foreach ($this->appearances->findByPhaseAndRound($season, $phase, $round) as $appearance) {
-            if ($appearance->teamCode === $teamCode) {
-                $recorded[] = $appearance->playerId;
-            }
+        if (! $this->validations->isValidated($season, $phase, $round, $teamCode)) {
+            return [];
         }
-        $matched = array_map(static fn (TeamComposition $slot): int => (int) $slot->playerId, $slots);
+        $filled  = array_values(array_filter(
+            $this->compositions->findByTeamAndRound($season, $phase, $round, $teamCode),
+            static fn (TeamComposition $slot): bool => $slot->playerId !== null
+        ));
+        $ids     = static fn (array $list): array => array_map(static fn (TeamComposition $slot): int => (int) $slot->playerId, $list);
+        $matched = $ids($slots);
+        $present = $ids($filled);
 
-        return array_diff($matched, $recorded) === [] && array_diff($recorded, $matched) !== [];
+        return array_diff($matched, $present) === [] && array_diff($present, $matched) !== [] ? $filled : [];
     }
 
     /**
