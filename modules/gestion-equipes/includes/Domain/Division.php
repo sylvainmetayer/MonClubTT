@@ -13,19 +13,16 @@ final class Division
 {
     /** Divisions du championnat régional LNATT (règlement régional, § 2). */
     private const REGIONAL = [
-        'pn', 'pre nationale', 'pre national',
-        'r1', 'regionale 1', 'regional 1',
-        'r2', 'regionale 2', 'regional 2',
-        'r3', 'regionale 3', 'regional 3',
+        'pn', 'prenationale', 'prenational',
+        'r1', 'regionale1', 'regional1',
+        'r2', 'regionale2', 'regional2',
+        'r3', 'regionale3', 'regional3',
     ];
 
-    /** "Pré-Nationale" → "pre nationale", "R 1" → "r 1". */
+    /** "Pré-Nationale" → "prenationale", "R 1" → "r1" : ni accents, ni espaces, ni ponctuation. */
     public static function normalize(string $level): string
     {
-        $normalized = strtolower(remove_accents(trim($level)));
-        $normalized = (string) preg_replace('/[^a-z0-9]+/', ' ', $normalized);
-
-        return trim($normalized);
+        return (string) preg_replace('/[^a-z0-9]+/', '', strtolower(remove_accents($level)));
     }
 
     /**
