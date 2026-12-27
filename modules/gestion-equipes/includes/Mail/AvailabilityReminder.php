@@ -99,7 +99,7 @@ class AvailabilityReminder
             }
 
             // Réponse arrivée par un autre lien entre-temps : rien à relancer.
-            if ($this->hasAnswered($availabilities, $row['player_id'], $season)) {
+            if ($this->hasAnswered($availabilities, $row['player_id'], $season, $row['phase'])) {
                 $links->markReminded($row['id']);
                 continue;
             }
@@ -119,10 +119,17 @@ class AvailabilityReminder
         return $sent;
     }
 
-    /** Une seule réponse non « unknown » suffit à considérer le joueur comme actif. */
-    private function hasAnswered(AvailabilityRepository $repository, int $playerId, string $season): bool
+    /**
+     * Une seule réponse non « unknown » dans la phase du lien suffit : avoir
+     * répondu pour la phase 1 ne dit rien de la phase 2. Un lien d'avant la
+     * 2.19.0 (phase 0) vaut pour toutes les phases.
+     */
+    private function hasAnswered(AvailabilityRepository $repository, int $playerId, string $season, int $phase): bool
     {
         foreach ($repository->findByPlayer($playerId, $season) as $availability) {
+            if ($phase !== 0 && $availability->phase !== $phase) {
+                continue;
+            }
             if ($availability->status !== Availability::STATUS_UNKNOWN || $availability->statusFin !== Availability::STATUS_UNKNOWN) {
                 return true;
             }

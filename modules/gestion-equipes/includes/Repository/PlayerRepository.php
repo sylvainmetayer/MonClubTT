@@ -174,7 +174,8 @@ class PlayerRepository
     public function updateContactInfo(int $id, string $phone, string $notes, string $email = ''): bool
     {
         global $wpdb;
-        $ok = (bool) $wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+        // 0 ligne modifiée (fiche enregistrée sans changement) n'est pas un échec.
+        $ok = false !== $wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
             $this->table,
             [
                 'phone' => sanitize_text_field($phone),
