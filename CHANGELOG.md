@@ -13,6 +13,10 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 - **Calendrier › Import** : si le fichier est vide ou lu en partie, plus aucun événement n'est mis à la corbeille, et un message le dit.
 - **Gestion des équipes › Feuilles de match** : un joueur non reconnu sur la feuille, puis ajouté à la main, n'est plus effacé par l'import suivant, et sa rencontre compte pour le brûlage.
 - **Gestion des équipes** : la saison commence le 1er juillet, comme dans le reste du plugin. Les équipes préparées en juillet et en août ne disparaissent plus le 1er septembre.
+- **Gestion des équipes › Relances** : un joueur qui a répondu pour la phase 1 est de nouveau relancé pour la phase 2.
+- **Gestion des équipes › Joueurs** : enregistrer une fiche sans rien changer n'affiche plus d'erreur.
+- **Pong** : les scores s'enregistrent aussi quand la page est gardée en cache plus d'un jour.
+- **Accessibilité** : les feuilles de match s'ouvrent et le tableau des joueurs se trie au clavier.
 
 ## [2.17.2] — 2026-12-07
 
