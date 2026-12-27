@@ -442,6 +442,17 @@ class MonClubTT_Calendrier {
     }
 
     /**
+     * Les événements absents du fichier peuvent-ils aller à la corbeille ?
+     * Seulement si tout le fichier a été lu : sinon, une ligne illisible ou un
+     * fichier vide passerait pour un événement retiré.
+     *
+     * @param array $analyse Résultat d'analyserImport().
+     */
+    public static function retraitPossible(array $analyse) {
+        return $analyse['lignes'] !== array() && $analyse['erreurs'] === array();
+    }
+
+    /**
      * @return array|string Enregistrements indexés par numéro de ligne, ou message d'erreur.
      */
     private static function lireCsv($contenu) {
