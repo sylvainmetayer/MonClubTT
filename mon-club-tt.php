@@ -2646,7 +2646,9 @@ class MonClubTT_Plugin
             $syncResults = MonClubTT_SynchroFFTTWP::lancer($debugLog);
 
             wp_send_json_success(array(
-                'message' => 'Synchronisation réussie',
+                'message' => $syncResults['sans_reponse'] > 0
+                    ? MonClubTT_SynchroFFTTWP::messageIncomplet($syncResults['sans_reponse'])
+                    : 'Synchronisation réussie',
                 'timestamp' => current_time('mysql'),
                 'results' => $syncResults,
                 'debug' => $debugLog
@@ -2908,6 +2910,10 @@ class MonClubTT_Plugin
                         $loading.hide();
                         $button.prop("disabled", false);
                         if (response.success) {
+                            if (response.data.results && response.data.results.sans_reponse > 0) {
+                                $message.html("<div class=\"notice notice-warning inline\"><p>" + response.data.message + "</p></div>");
+                                return;
+                            }
                             $message.html("<div class=\"notice notice-success inline\"><p><strong>Succès !</strong> " + response.data.message + "</p></div>");
                             setTimeout(function() { location.reload(); }, 1500);
                         } else {

@@ -40,6 +40,12 @@ if (!class_exists('MonClubTT_AccesFFTTApi')) {
          */
         protected $ipSource;
 
+        /** @var bool $relecture Synchronisation en cours : le cache est relu même valable. */
+        private $relecture = false;
+
+        /** @var int $echecs Appels mis en cache restés sans réponse. */
+        private $echecs = 0;
+
         public function __construct()
         {
             if (!is_null(MonClubTT_ParametresPlugin::getIdApplication()) && !is_null(MonClubTT_ParametresPlugin::getMotDePasse())) {
@@ -182,11 +188,11 @@ if (!class_exists('MonClubTT_AccesFFTTApi')) {
 
             $key = $this->buildCacheKey('equipes_club', array('numclu' => $club, 'type' => $type));
             $lifeTime = $this->computeHalfDayTtl();
-            $teams = $this->getCachedData($key, $lifeTime, function () use ($club, $type) {
-                $result = MonClubTT_AccesFFTTApi::getCollection(
-                    $this->getData('https://www.fftt.com/mobile/pxml/xml_equipe.php', array('numclu' => $club, 'type' => $type)),
-                    'equipe'
-                );
+            $teams = $this->getListeEnCache($key, $lifeTime, function () use ($club, $type) {
+                $result = $this->lireListe('https://www.fftt.com/mobile/pxml/xml_equipe.php', array('numclu' => $club, 'type' => $type), 'equipe');
+                if ($result === false) {
+                    return false;
+                }
 
                 foreach ($result as &$team) {
                     $team['idpoule'] = null;
@@ -227,8 +233,8 @@ if (!class_exists('MonClubTT_AccesFFTTApi')) {
         {
             $key = $this->buildCacheKey('poule_classement', array('D1' => $division, 'cx_poule' => $poule));
             $lifeTime = $this->computeResultatsTtl();
-            return $this->getCachedData($key, $lifeTime, function () use ($division, $poule) {
-                return MonClubTT_AccesFFTTApi::getCollection($this->getData('https://www.fftt.com/mobile/pxml/xml_result_equ.php', array('auto' => 1, 'action' => 'classement', 'D1' => $division, 'cx_poule' => $poule)), 'classement');
+            return $this->getListeEnCache($key, $lifeTime, function () use ($division, $poule) {
+                return $this->lireListe('https://www.fftt.com/mobile/pxml/xml_result_equ.php', array('auto' => 1, 'action' => 'classement', 'D1' => $division, 'cx_poule' => $poule), 'classement');
             });
         }
 
@@ -236,8 +242,8 @@ if (!class_exists('MonClubTT_AccesFFTTApi')) {
         {
             $key = $this->buildCacheKey('poule_rencontres', array('D1' => $division, 'cx_poule' => $poule));
             $lifeTime = $this->computeResultatsTtl();
-            return $this->getCachedData($key, $lifeTime, function () use ($division, $poule) {
-                return MonClubTT_AccesFFTTApi::getCollection($this->getData('https://www.fftt.com/mobile/pxml/xml_result_equ.php', array('auto' => 1, 'D1' => $division, 'cx_poule' => $poule)), 'tour');
+            return $this->getListeEnCache($key, $lifeTime, function () use ($division, $poule) {
+                return $this->lireListe('https://www.fftt.com/mobile/pxml/xml_result_equ.php', array('auto' => 1, 'D1' => $division, 'cx_poule' => $poule), 'tour');
             });
         }
 
@@ -266,6 +272,15 @@ if (!class_exists('MonClubTT_AccesFFTTApi')) {
             return MonClubTT_AccesFFTTApi::getCollection($data, 'licence');
         }
 
+        /** Licences du club, gardées en cache jusqu'à la prochaine relecture (8 h ou 13 h). */
+        public function getLicencesDuClubEnCache($club)
+        {
+            $key = $this->buildCacheKey('joueurs_club', array('numclu' => $club));
+            return $this->getListeEnCache($key, $this->computeHalfDayTtl(), function () use ($club) {
+                return $this->lireListe('https://www.fftt.com/mobile/pxml/xml_licence_b.php', array('club' => $club), 'licence');
+            });
+        }
+
         /**
          * Retourne le détail d'une rencontre (feuille de match) :
          * composition des équipes et résultats partie par partie.
@@ -281,11 +296,62 @@ if (!class_exists('MonClubTT_AccesFFTTApi')) {
             $lifeTime = 7 * DAY_IN_SECONDS;
 
             return $this->getCachedDataPublic($key, $lifeTime, function () use ($rencId, $isRetour) {
+                // Feuille vide : pas encore publiée, à ne pas garder une semaine en cache.
                 return $this->getData('https://www.fftt.com/mobile/pxml/xml_chp_renc.php', array(
                     'renc_id'   => $rencId,
                     'is_retour' => $isRetour,
-                ));
+                )) ?: false;
             });
+        }
+
+        /**
+         * Synchronisation : relit l'API même si le cache est encore valable. La
+         * donnée gardée n'est remplacée que si la FFTT répond.
+         */
+        public function forcerRelecture($active)
+        {
+            $this->relecture = (bool) $active;
+            $this->echecs    = 0;
+        }
+
+        /** Nombre d'appels sans réponse depuis forcerRelecture(). */
+        public function getEchecs()
+        {
+            return $this->echecs;
+        }
+
+        /** Lit une liste ; false si la FFTT ne répond pas, pour ne pas la confondre avec une liste vide. */
+        private function lireListe($url, $params, $key)
+        {
+            $data = $this->getData($url, $params);
+            return $data === false ? false : MonClubTT_AccesFFTTApi::getCollection($data, $key);
+        }
+
+        /**
+         * Liste en cache. Sans réponse de la FFTT, la dernière liste reçue
+         * (gardée 30 jours), sinon une liste vide, sert 5 minutes : assez pour
+         * ne pas ralentir chaque page pendant la panne.
+         */
+        private function getListeEnCache($key, $lifeTime, $callback)
+        {
+            $avecWp = function_exists('get_transient') && function_exists('set_transient');
+            $liste  = $this->getCachedData($key, $lifeTime, function () use ($key, $callback, $avecWp) {
+                $recue = $callback();
+                if ($recue !== false && $avecWp) {
+                    set_transient($key . '__derniere', $recue, 30 * DAY_IN_SECONDS);
+                }
+                return $recue;
+            });
+            if ($liste !== false) {
+                return $liste;
+            }
+
+            $derniere = $avecWp ? get_transient($key . '__derniere') : false;
+            $liste    = is_array($derniere) ? $derniere : array();
+            if ($avecWp) {
+                set_transient($key, $liste, 5 * MINUTE_IN_SECONDS);
+            }
+            return $liste;
         }
 
         private function getCachedData($key, $lifeTime, $callback)
@@ -295,18 +361,21 @@ if (!class_exists('MonClubTT_AccesFFTTApi')) {
                 return $callback($this);
             }
 
-            $data = get_transient($key);
-            if ($data === false) {
-                $data = $callback($this);
-                // Un échec (false) n'est pas mis en cache : relu comme absent,
-                // il ne ferait qu'ajouter des lignes dans wp_options.
-                if ($data === false) {
-                    return false;
-                }
-                // Store data and last update timestamp
-                set_transient($key, $data, (int) $lifeTime);
-                set_transient($key . '__updated_at', time(), (int) $lifeTime);
+            $enCache = get_transient($key);
+            if ($enCache !== false && !$this->relecture) {
+                return $enCache;
             }
+
+            $data = $callback($this);
+            // Un échec (false) n'est pas mis en cache : relu comme absent, il ne
+            // ferait qu'ajouter des lignes dans wp_options. L'ancienne donnée reste.
+            if ($data === false) {
+                $this->echecs++;
+                return $enCache;
+            }
+            // Store data and last update timestamp
+            set_transient($key, $data, (int) $lifeTime);
+            set_transient($key . '__updated_at', time(), (int) $lifeTime);
 
             return $data;
         }
@@ -373,59 +442,6 @@ if (!class_exists('MonClubTT_AccesFFTTApi')) {
             $key = $this->buildCacheKey($prefix, $params) . '__updated_at';
             $ts = get_transient($key);
             return $ts === false ? false : (int) $ts;
-        }
-
-        /**
-         * Supprime le cache des équipes d'un club
-         * @param string $club Numéro du club
-         */
-        public function clearEquipesCache($club)
-        {
-            if (!function_exists('delete_transient')) {
-                return;
-            }
-
-            $types = array('M', 'F');
-            foreach ($types as $type) {
-                $key = $this->buildCacheKey('equipes_club', array('numclu' => $club, 'type' => $type));
-                delete_transient($key);
-                delete_transient($key . '__updated_at');
-            }
-        }
-
-        /**
-         * Supprime le cache d'une poule (classement et rencontres)
-         * @param string $division Division
-         * @param string $poule Poule
-         */
-        public function clearPouleCache($division, $poule)
-        {
-            if (!function_exists('delete_transient')) {
-                return;
-            }
-
-            $keyClassement = $this->buildCacheKey('poule_classement', array('D1' => $division, 'cx_poule' => $poule));
-            delete_transient($keyClassement);
-            delete_transient($keyClassement . '__updated_at');
-
-            $keyRencontres = $this->buildCacheKey('poule_rencontres', array('D1' => $division, 'cx_poule' => $poule));
-            delete_transient($keyRencontres);
-            delete_transient($keyRencontres . '__updated_at');
-        }
-
-        /**
-         * Supprime le cache des joueurs d'un club
-         * @param string $club Numéro du club
-         */
-        public function clearJoueursCache($club)
-        {
-            if (!function_exists('delete_transient')) {
-                return;
-            }
-
-            $key = $this->buildCacheKey('joueurs_club', array('numclu' => $club));
-            delete_transient($key);
-            delete_transient($key . '__updated_at');
         }
 
         public function getData($url, $params = array(), $generateHash = true, $silentErrors = false)
@@ -506,7 +522,8 @@ if (!class_exists('MonClubTT_AccesFFTTApi')) {
 
             $xml = simplexml_load_string($data, 'SimpleXMLElement', LIBXML_NOCDATA);
 
-            if (!$xml) {
+            // Comparaison stricte : une réponse valide mais vide (« <liste/> ») vaut false en booléen.
+            if ($xml === false) {
                 if (!$silentErrors) {
                     $msg = "Erreur parsing XML - Data: " . substr($data, 0, 200);
                     $this->addApiLog($msg, 'error');
